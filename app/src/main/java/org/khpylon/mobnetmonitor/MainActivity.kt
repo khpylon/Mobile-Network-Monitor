@@ -47,6 +47,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -95,17 +97,81 @@ class MainActivity : ComponentActivity() {
             storage.accessLocationPermission = StorageConstants.PERMISSION_GRANTED
         }
 
+
         setContent {
             MobNetMonitorTheme {
+
+                var displayInstructions by remember { mutableStateOf(false) }
+                var displayWhatsNew by remember { mutableStateOf(storage.newInstall) }
+                var displayAppInfo by remember { mutableStateOf(false) }
+
                 Scaffold(
                     topBar = {
                         TopAppBar(
                             title = { Text(applicationContext.getString(R.string.app_name)) },
-                            actions = {}
+                            actions = {
+                                val releaseNotes = context.getString(R.string.release_notes_menu)
+                                val appUsage = context.getString(R.string.app_usage_menu)
+                                val about = context.getString(R.string.about_menu)
+                                AppMenu(
+                                    listOf (releaseNotes, appUsage, about)
+                                ) { value ->
+                                    when (value) {
+                                        releaseNotes -> displayWhatsNew = true
+                                        appUsage -> displayInstructions = true
+                                        about -> displayAppInfo =true
+                                    }
+                                }
+                            }
                         )
                     },
                     modifier = Modifier.fillMaxSize())
                 { innerPadding ->
+
+                // Display information about the app itself
+                    if (displayAppInfo) {
+                        InfoDialog(
+                            onDismissRequest = { displayAppInfo = false },
+                            dialogTitle = stringResource(R.string.about_the_app_title),
+                            dialogText =
+                                buildAnnotatedString {
+                                    append(context.getString(R.string.app_version))
+                                    append(": ")
+                                    append(BuildConfig.VERSION_NAME)
+                                    append("\n\n")
+                                    append(stringResource(R.string.about_more_info))
+                                }
+                        )
+                    }
+
+                    // Display instructions for using the app
+                    if (displayInstructions) {
+                        InfoDialog(
+                            onDismissRequest = { displayInstructions = false },
+                            dialogTitle = stringResource(R.string.using_the_app_title),
+                            dialogText =
+                                buildAnnotatedString {
+
+                                    // How to use the widget
+                                    append(stringResource(R.string.using_the_app_instructions))
+
+                                    // How to find out more about the app
+                                    append("\n\n")
+                                    withStyle(
+                                        style = SpanStyle(
+                                            fontSize = TextUnit(16f, TextUnitType.Sp),
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    ) {
+                                        append(stringResource(R.string.more_info_title))
+                                    }
+                                    append("\n\n")
+                                    append(stringResource(R.string.more_info_description))
+
+                                }
+                        )
+                    }
+
                     MainLayout(
                         modifier = Modifier.padding(innerPadding)
                     )

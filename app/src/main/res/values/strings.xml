@@ -4,6 +4,25 @@
 
     <string name="logcat_crashfile_formatstring">Logcat crash file \"{0}.txt\" copied to Download folder.</string>
 
+    <string name="app_usage_menu">App Usage</string>
+    <string name="release_notes_menu">Release Notes</string>
+    <string name="about_menu">About</string>
+
+    <string name="about_the_app_title">About The App</string>
+    <string name="app_version">"App version "</string>
+    <string name="about_more_info">Bug report or feature requests? Go to
+        https://github.com/khpylon/Mobile-Network-Monitor</string>
+
+    <string name="using_the_app_title">Using The App</string>
+    <string name="using_the_app_instructions">First, enable permissions for \"Network detection otifications\".
+        Then, optionally, choose a new ringtone to play when the app detects a change to the network status.
+        That\'s it!
+    </string>
+    <string name="more_info_title">More info</string>
+    <string name="more_info_description">Visit the app\'s site on GitHub:
+        https://github.com/khpylon/Mobile-Network-Monitor</string>
+
+
     <string name="tooltip_help">Press and hold a description for more information.</string>
     <string name="post_notifications_permission_title">Post Notifications Permission</string>
     <string name="post_notifications_permission_text">This permission is needed for the app to
