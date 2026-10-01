@@ -19,6 +19,7 @@ import org.khpylon.mobnetmonitor.ui.theme.MobNetMonitorTheme
 import android.app.Activity
 import android.media.RingtoneManager
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -51,7 +52,8 @@ import androidx.compose.ui.unit.sp
 
 
 object Constants {
-    const val LOGTAG = "934TXS"
+    const val LOGTAG = "GSV/VLGI"  // "Use of Weapons"
+
 }
 class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
@@ -59,26 +61,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val attributionContext = createAttributionContext(getString(R.string.location_attribution_label))
+        val context = applicationContext
 
-//        val telephonyManager = attributionContext.getSystemService(TELEPHONY_SERVICE) as TelephonyManager
-//        val state = if (ActivityCompat.checkSelfPermission(
-//                this,
-//                Manifest.permission.ACCESS_COARSE_LOCATION
-//            ) == PackageManager.PERMISSION_GRANTED || ActivityCompat.checkSelfPermission(
-//                this,
-//                Manifest.permission.READ_PHONE_STATE
-//            ) == PackageManager.PERMISSION_GRANTED ) {
-//
-//            telephonyManager.serviceState?.state ?: ServiceState.STATE_IN_SERVICE
-//        } else {
-//            ServiceState.STATE_IN_SERVICE
-//        }
+        // Check for a prior application crash, and dump a log file if so
+        checkLogcat(context)?.let { crashMessage ->
+            Toast.makeText(context, crashMessage, Toast.LENGTH_SHORT).show()
+        }
 
-//        val state = ServiceState.STATE_IN_SERVICE
         val storage = Storage(applicationContext)
-//        storage.serviceState = state
-
         if (!TelephonyService.isRunning) {
             Log.d(Constants.LOGTAG, "MainActivity.onCreate(): starting Telephony service")
             val startIntent = Intent(applicationContext, TelephonyService::class.java)
@@ -116,8 +106,7 @@ class MainActivity : ComponentActivity() {
                     },
                     modifier = Modifier.fillMaxSize())
                 { innerPadding ->
-                    Greeting(
-                        name = "Android",
+                    MainLayout(
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
@@ -177,7 +166,7 @@ fun InfoDialog(
 }
 
 @Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
+fun MainLayout(modifier: Modifier = Modifier) {
 
     val context = LocalContext.current // .applicationContext
     val storage = Storage(context)
@@ -282,9 +271,9 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
 
 @Preview(showBackground = true)
 @Composable
-fun GreetingPreview() {
+fun MainLayoutPreview() {
     MobNetMonitorTheme {
-        Greeting("Android")
+        MainLayout()
     }
 }
 

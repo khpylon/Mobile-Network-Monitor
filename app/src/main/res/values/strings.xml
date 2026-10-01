@@ -2,6 +2,8 @@
     <string name="app_name">Mobile Network Monitor</string>
     <string name="location_attribution_label">Features utilizing location data</string>
 
+    <string name="logcat_crashfile_formatstring">Logcat crash file \"{0}.txt\" copied to Download folder.</string>
+
     <string name="tooltip_help">Press and hold a description for more information.</string>
     <string name="post_notifications_permission_title">Post Notifications Permission</string>
     <string name="post_notifications_permission_text">This permission is needed for the app to
