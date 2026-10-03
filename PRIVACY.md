@@ -2,7 +2,7 @@ Privacy Policy
 ----------------
 
 ### Introduction
-This privacy policy is intended to help you understand what information we collect, how we uses it, and what choices you have.
+This privacy policy is intended to help you understand what information we collect, how we use it, and what choices you have.
 
 This app is free. This SERVICE is provided at no cost and is intended for use as-is.
 
