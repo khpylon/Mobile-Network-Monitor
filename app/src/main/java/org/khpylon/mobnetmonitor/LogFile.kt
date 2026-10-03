@@ -60,7 +60,7 @@ private fun writeExternalFile(
     context: Context,
     inStream: InputStream
 ): String {
-    val baseFilename = "mobnetman_logcat-"
+    val baseFilename = "mobnetmon_logcat-"
     val mimeType = "text/plain"
 
     val time = LocalDateTime.now(ZoneId.systemDefault())
@@ -69,7 +69,7 @@ private fun writeExternalFile(
     try {
         val outStream: OutputStream?
         val fileCollection =
-            MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) as Uri
+            MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         val contentValues = ContentValues()
         contentValues.put(MediaStore.Downloads.DISPLAY_NAME, outputFilename)
         contentValues.put(MediaStore.Downloads.MIME_TYPE, mimeType)
