@@ -274,6 +274,12 @@ fun MainLayout(modifier: Modifier = Modifier) {
     val ringtone = RingtoneManager.getRingtone(context, selectedRingtoneUri)
     var selectedRingtoneTitle by remember { mutableStateOf(ringtone.getTitle(context)) }
 
+    if( notificationPermission != StorageConstants.PERMISSION_GRANTED
+        && storage.alertMode and StorageConstants.MODE_NOTIFICATION == StorageConstants.MODE_NOTIFICATION)
+    {
+        storage.alertMode = storage.alertMode xor StorageConstants.MODE_NOTIFICATION
+    }
+
     var alertMode by remember { mutableStateOf(storage.alertMode) }
 
     var applyRingtone by remember { mutableStateOf(storage.applyRingtone) }
@@ -332,6 +338,12 @@ fun MainLayout(modifier: Modifier = Modifier) {
 
         NotificationPermission(context, onPermissionChange = { value ->
             notificationPermission = value
+            if( notificationPermission != StorageConstants.PERMISSION_GRANTED
+                && alertMode and StorageConstants.MODE_NOTIFICATION == StorageConstants.MODE_NOTIFICATION)
+            {
+                alertMode = alertMode xor StorageConstants.MODE_NOTIFICATION
+                storage.alertMode = alertMode
+            }
         })
 
         HorizontalDivider(
@@ -344,16 +356,25 @@ fun MainLayout(modifier: Modifier = Modifier) {
                 .clickable(
                     notificationPermission == StorageConstants.PERMISSION_GRANTED, "label",
                     onClick = {
-                        alertMode = when(alertMode) {
-                            StorageConstants.MODE_DISABLED -> StorageConstants.MODE_SOUND
-                            StorageConstants.MODE_SOUND -> StorageConstants.MODE_NOTIFICATION
-                            StorageConstants.MODE_NOTIFICATION -> StorageConstants.MODE_BOTH
-                            else -> StorageConstants.MODE_DISABLED
-                        }
+                        alertMode =
+                            if (notificationPermission == StorageConstants.PERMISSION_GRANTED) {
+                                when (alertMode) {
+                                    StorageConstants.MODE_DISABLED -> StorageConstants.MODE_SOUND
+                                    StorageConstants.MODE_SOUND -> StorageConstants.MODE_NOTIFICATION
+                                    StorageConstants.MODE_NOTIFICATION -> StorageConstants.MODE_BOTH
+                                    else -> StorageConstants.MODE_DISABLED
+                                }
+                            } else {
+                                when (alertMode) {
+                                    StorageConstants.MODE_DISABLED -> StorageConstants.MODE_SOUND
+                                    else -> StorageConstants.MODE_DISABLED
+                                }
+                            }
+
                         storage.alertMode = alertMode
                     }
                 )
-                .enabledState( notificationPermission == StorageConstants.PERMISSION_GRANTED)
+//                .enabledState( notificationPermission == StorageConstants.PERMISSION_GRANTED)
 
         ) {
             Text(
@@ -363,19 +384,14 @@ fun MainLayout(modifier: Modifier = Modifier) {
                     }
                     append("\n  ")
                     withStyle(style = SpanStyle(fontStyle = FontStyle.Italic)) {
-                        if(notificationPermission == StorageConstants.PERMISSION_GRANTED) {
-                            append(
-                                when (alertMode) {
-                                    StorageConstants.MODE_DISABLED -> "Disabled"
-                                    StorageConstants.MODE_SOUND -> "Sound only"
-                                    StorageConstants.MODE_NOTIFICATION -> "Notification only"
-                                    else -> "Notification and sound"
-                                }
-                            )
-                        } else {
-                            append("Sound only")
-
-                        }
+                        append(
+                            when (alertMode) {
+                                StorageConstants.MODE_DISABLED -> "Disabled"
+                                StorageConstants.MODE_SOUND -> "Sound only"
+                                StorageConstants.MODE_NOTIFICATION -> "Notification only"
+                                else -> "Notification and sound"
+                            }
+                        )
                     }
                 }
             )
