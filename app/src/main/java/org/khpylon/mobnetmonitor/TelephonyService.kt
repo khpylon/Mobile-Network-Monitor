@@ -237,7 +237,7 @@ class TelephonyService : Service() {
 
     private fun buildNotification2(): Notification {
         return NotificationCompat.Builder(this, ggetNotificationChannelId())
-            .setContentText("woo-hoo; Connected to network")
+            .setContentText("Connection to network restored")
             .setSmallIcon(R.drawable.cell_4_bar_alert)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
