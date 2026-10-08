@@ -23,6 +23,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDown
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -57,6 +62,7 @@ object Constants {
     const val LOGTAG = "GSV/VLGI"  // "Use of Weapons"
 
 }
+
 class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -64,6 +70,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val context = applicationContext
+
+//        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+//            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+//        }
+//        startActivity(intent)
 
         // Check for a prior application crash, and dump a log file if so
         checkLogcat(context)?.let { crashMessage ->
@@ -87,17 +98,6 @@ class MainActivity : ComponentActivity() {
             storage.notificationPermission = StorageConstants.PERMISSION_GRANTED
         }
 
-        if (applicationContext.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED
-            && storage.notificationPermission == StorageConstants.PERMISSION_GRANTED
-        ) {
-            storage.accessLocationPermission = StorageConstants.PERMISSION_DENIED
-        } else if (applicationContext.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-            && storage.notificationPermission != StorageConstants.PERMISSION_GRANTED
-        ) {
-            storage.accessLocationPermission = StorageConstants.PERMISSION_GRANTED
-        }
-
-
         setContent {
             MobNetMonitorTheme {
 
@@ -114,21 +114,31 @@ class MainActivity : ComponentActivity() {
                                 val appUsage = context.getString(R.string.app_usage_menu)
                                 val about = context.getString(R.string.about_menu)
                                 AppMenu(
-                                    listOf (releaseNotes, appUsage, about)
+                                    listOf(releaseNotes, appUsage, about)
                                 ) { value ->
                                     when (value) {
                                         releaseNotes -> displayWhatsNew = true
                                         appUsage -> displayInstructions = true
-                                        about -> displayAppInfo =true
+                                        about -> displayAppInfo = true
                                     }
                                 }
                             }
                         )
                     },
-                    modifier = Modifier.fillMaxSize())
+                    modifier = Modifier.fillMaxSize()
+                )
                 { innerPadding ->
 
-                // Display information about the app itself
+                    // Display a dialog explaining changes (this is done automatically when a new
+                    // version of the app is loaded).
+                    if (displayWhatsNew) {
+                        DisplayChangelog(
+                            context = context,
+                            onDismissRequest = { displayWhatsNew = false }
+                        )
+                    }
+
+                    // Display information about the app itself
                     if (displayAppInfo) {
                         InfoDialog(
                             onDismissRequest = { displayAppInfo = false },
@@ -167,7 +177,6 @@ class MainActivity : ComponentActivity() {
                                     }
                                     append("\n\n")
                                     append(stringResource(R.string.more_info_description))
-
                                 }
                         )
                     }
@@ -231,16 +240,43 @@ fun InfoDialog(
     )
 }
 
+fun Modifier.enabledState(enabled: Boolean): Modifier = if (enabled) {
+        this
+    } else {
+        this
+        // Lower opacity to mimic a grayed-out appearance
+        .graphicsLayer { alpha = 0.5f }
+        // Intercepts pointer inputs so clicks don't bleed through
+        .pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    // Check if a click/tap down occurred
+                    if (event.changes.any { it.changedToDown() }) {
+                        // Consume the event so any contained composables can't see it
+                        event.changes.forEach { it.consume() }
+                    }
+                }
+            }
+        }
+}
+
 @Composable
 fun MainLayout(modifier: Modifier = Modifier) {
 
     val context = LocalContext.current // .applicationContext
     val storage = Storage(context)
 
+    var notificationPermission by remember { mutableStateOf(storage.notificationPermission) }
+
     var selectedRingtoneUri by remember { mutableStateOf<Uri?>(storage.ringTone) }
 
     val ringtone = RingtoneManager.getRingtone(context, selectedRingtoneUri)
     var selectedRingtoneTitle by remember { mutableStateOf(ringtone.getTitle(context)) }
+
+    var alertMode by remember { mutableStateOf(storage.alertMode) }
+
+    var applyRingtone by remember { mutableStateOf(storage.applyRingtone) }
 
     val ringtoneLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -249,7 +285,10 @@ fun MainLayout(modifier: Modifier = Modifier) {
             result.data?.let { intent ->
                 // Retrieve the selected ringtone URI
                 val uri =
-                    intent.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI,Uri::class.java)
+                    intent.getParcelableExtra(
+                        RingtoneManager.EXTRA_RINGTONE_PICKED_URI,
+                        Uri::class.java
+                    )
                 selectedRingtoneUri = uri
                 storage.ringTone = uri!!
                 val ringtone = RingtoneManager.getRingtone(context, uri)
@@ -265,11 +304,10 @@ fun MainLayout(modifier: Modifier = Modifier) {
             .padding(16.dp)
     ) {
 
-
         Text(
             text = buildAnnotatedString {
-                append ("This app monitors the status of your cellular network connection. ")
-                append ("Should you lose network service for a period of time, it will sound ")
+                append("This app monitors the status of your cellular network connection. ")
+                append("Should you lose network service for a period of time, it will sound ")
                 append("an alert when service is re-established.")
             },
             modifier = modifier
@@ -292,7 +330,9 @@ fun MainLayout(modifier: Modifier = Modifier) {
             )
         }
 
-        NotificationPermission(context)
+        NotificationPermission(context, onPermissionChange = { value ->
+            notificationPermission = value
+        })
 
         HorizontalDivider(
             modifier = Modifier.padding(vertical = 8.dp),
@@ -301,6 +341,57 @@ fun MainLayout(modifier: Modifier = Modifier) {
 
         Box(
             modifier = Modifier
+                .clickable(
+                    notificationPermission == StorageConstants.PERMISSION_GRANTED, "label",
+                    onClick = {
+                        alertMode = when(alertMode) {
+                            StorageConstants.MODE_DISABLED -> StorageConstants.MODE_SOUND
+                            StorageConstants.MODE_SOUND -> StorageConstants.MODE_NOTIFICATION
+                            StorageConstants.MODE_NOTIFICATION -> StorageConstants.MODE_BOTH
+                            else -> StorageConstants.MODE_DISABLED
+                        }
+                        storage.alertMode = alertMode
+                    }
+                )
+                .enabledState( notificationPermission == StorageConstants.PERMISSION_GRANTED)
+
+        ) {
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(style = SpanStyle(fontWeight = FontWeight.Normal)) {
+                        append("Alert options (tap to change)")
+                    }
+                    append("\n  ")
+                    withStyle(style = SpanStyle(fontStyle = FontStyle.Italic)) {
+                        if(notificationPermission == StorageConstants.PERMISSION_GRANTED) {
+                            append(
+                                when (alertMode) {
+                                    StorageConstants.MODE_DISABLED -> "Disabled"
+                                    StorageConstants.MODE_SOUND -> "Sound only"
+                                    StorageConstants.MODE_NOTIFICATION -> "Notification only"
+                                    else -> "Notification and sound"
+                                }
+                            )
+                        } else {
+                            append("Sound only")
+
+                        }
+                    }
+                }
+            )
+        }
+
+        // If the alert mode uses sound, show sound controls
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 8.dp),
+            thickness = 3.dp,
+        )
+
+        Box(
+            modifier = Modifier
+                .enabledState(notificationPermission == StorageConstants.PERMISSION_DENIED
+                        || alertMode == StorageConstants.MODE_SOUND
+                        || alertMode == StorageConstants.MODE_BOTH)
                 .clickable(
                     true, "label",
                     onClick = {
@@ -323,11 +414,48 @@ fun MainLayout(modifier: Modifier = Modifier) {
             Text(
                 text = buildAnnotatedString {
                     withStyle(style = SpanStyle(fontWeight = FontWeight.Normal)) {
-                        append("Alert ringtone (tap to change)")
+                        append("Alert ringtone (tap to select)")
                     }
                     append("\n  ")
                     withStyle(style = SpanStyle(fontStyle = FontStyle.Italic)) {
                         append(selectedRingtoneTitle)
+                    }
+                }
+            )
+        }
+
+        // Only ask about using selected ringtone for notification too when notifications
+        // are enabled and the alert mode is notifications with sound
+        val showOk = alertMode == StorageConstants.MODE_BOTH && notificationPermission == StorageConstants.PERMISSION_GRANTED
+        Box(
+            modifier = Modifier
+                .enabledState(showOk)
+        )
+        {
+            OptionSwitchRow(
+                tooltip = "",
+                desc = buildAnnotatedString {
+                    withStyle(style = SpanStyle(fontWeight = FontWeight.Normal)) {
+                        append("Apply alert ringtone to notifications")
+                    }
+                    append("\n  Status: ")
+                    withStyle(style = SpanStyle(fontStyle = FontStyle.Italic)) {
+                        append(
+                            when (applyRingtone) {
+                                false -> "Disabled"
+                                true -> "Enabled"
+                            }
+                        )
+                    }
+                },
+                isChecked = applyRingtone,
+                onClick = { value ->
+                    if(showOk) {
+                        applyRingtone = value
+                        storage.applyRingtone = value
+                        if (!value) {
+                            // TODO: undo changes to notification channel
+                        }
                     }
                 }
             )

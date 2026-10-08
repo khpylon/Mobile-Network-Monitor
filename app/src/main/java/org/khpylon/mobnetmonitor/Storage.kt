@@ -10,18 +10,19 @@ import androidx.core.net.toUri
 object StorageConstants {
     const val TAG = "storage"
     const val TELEPHONY_STATE = "telephonyState"
+    const val ALERT_MODE = "alertMode"
+    const val MODE_DISABLED: Int = 0
+    const val MODE_SOUND: Int = 1
+    const val MODE_NOTIFICATION: Int = 2
+    const val MODE_BOTH: Int = 3
+    const val APPLY_RINGTONE = "applyRingtone"
     const val LAST_TIME = "lastTime"
     const val RINGTONE_URI = "ringToneUri"
     const val NEW_INSTALL = "newInstall"
-    const val LAST_APP_VERSION: String = "last_app_version"
-    const val CURRENT_APP_VERSION: String = "current_app_version"
+    const val LAST_APP_VERSION: String = "lastAppVersion"
+    const val CURRENT_APP_VERSION: String = "currentAppVersion"
     const val FIRST_APP_VERSION: String = "2026.09-18"
-    const val NOTIFICATION_STATUS: String = "notificationStatus"
-    const val NOTIFICATION_PERMISSION: String = "notificationPermissions"
-    const val READ_PHONE_STATUS: String = "readPhoneStatus"
-    const val READ_PHONE_PERMISSION: String = "readPhonePermissions"
-    const val ACCESS_LOCATION_STATUS: String = "accessLocationStatus"
-    const val ACCESS_LOCATION_PERMISSION: String = "accessLocationPermissions"
+    const val NOTIFICATION_PERMISSION: String = "notificationPermission"
     const val PERMISSION_NOT_REQUESTED: Int = 0
     const val PERMISSION_GRANTED: Int = 1
     const val PERMISSION_DENIED: Int = 2
@@ -37,16 +38,56 @@ class Storage(private val context: Context) {
         }
     }
 
+    private fun getInt (key: String, default: Int) : Int
+    {
+        val pref = context.getSharedPreferences(StorageConstants.TAG, Context.MODE_PRIVATE)
+        return pref.getInt(key, default)
+    }
+
+    private fun putInt (key: String, value: Int)
+    {
+        val edit =
+            context.getSharedPreferences(StorageConstants.TAG, Context.MODE_PRIVATE).edit()
+        edit.putInt(key, value)
+        commitWait(edit)
+    }
+
+    private fun getBoolean (key: String, default: Boolean) : Boolean
+    {
+        val pref = context.getSharedPreferences(StorageConstants.TAG, Context.MODE_PRIVATE)
+        return pref.getBoolean(key, default)
+    }
+
+    private fun putBoolean (key: String, value: Boolean)
+    {
+        val edit =
+            context.getSharedPreferences(StorageConstants.TAG, Context.MODE_PRIVATE).edit()
+        edit.putBoolean(key, value)
+        commitWait(edit)
+    }
+
     var serviceState: Int
         get() {
-            val pref = context.getSharedPreferences(StorageConstants.TAG, Context.MODE_PRIVATE)
-            return pref.getInt(StorageConstants.TELEPHONY_STATE, ServiceState.STATE_IN_SERVICE)
+            return getInt(StorageConstants.TELEPHONY_STATE, ServiceState.STATE_IN_SERVICE)
         }
         set(state) {
-            val edit =
-                context.getSharedPreferences(StorageConstants.TAG, Context.MODE_PRIVATE).edit()
-            edit.putInt(StorageConstants.TELEPHONY_STATE, state)
-            commitWait(edit)
+            putInt(StorageConstants.TELEPHONY_STATE, state)
+        }
+
+    var alertMode: Int
+        get() {
+            return getInt(StorageConstants.ALERT_MODE, StorageConstants.MODE_BOTH)
+        }
+        set(mode) {
+            putInt(StorageConstants.ALERT_MODE, mode)
+        }
+
+    var applyRingtone: Boolean
+        get() {
+            return getBoolean(StorageConstants.APPLY_RINGTONE, false)
+        }
+        set(mode) {
+            putBoolean(StorageConstants.APPLY_RINGTONE, mode)
         }
 
     var lastTime: Long
@@ -136,27 +177,6 @@ class Storage(private val context: Context) {
         commitWait(edit)
     }
 
-    var isNotificationEnabled: Boolean
-        get() {
-            val pref = context.getSharedPreferences(
-                StorageConstants.TAG,
-                Context.MODE_PRIVATE
-            )
-            return pref.getBoolean(StorageConstants.NOTIFICATION_STATUS, false)
-        }
-        set(value) {
-            val pref = context.getSharedPreferences(
-                StorageConstants.TAG,
-                Context.MODE_PRIVATE
-            )
-            val edit = pref.edit()
-            // Store data. you may also use putFloat(), putInt(), putLong() as requirement
-            edit.putBoolean(StorageConstants.NOTIFICATION_STATUS, value)
-            // Commit the changes
-            commitWait(edit)
-        }
-
-
     var notificationPermission: Int
         get() {
             val pref = context.getSharedPreferences(
@@ -173,88 +193,6 @@ class Storage(private val context: Context) {
             val edit = pref.edit()
             // Store data. you may also use putFloat(), putInt(), putLong() as requirement
             edit.putInt(StorageConstants.NOTIFICATION_PERMISSION, id)
-            // Commit the changes
-            commitWait(edit)
-        }
-
-    var isReadPhoneEnabled: Boolean
-        get() {
-            val pref = context.getSharedPreferences(
-                StorageConstants.TAG,
-                Context.MODE_PRIVATE
-            )
-            return pref.getBoolean(StorageConstants.READ_PHONE_STATUS, false)
-        }
-        set(value) {
-            val pref = context.getSharedPreferences(
-                StorageConstants.TAG,
-                Context.MODE_PRIVATE
-            )
-            val edit = pref.edit()
-            // Store data. you may also use putFloat(), putInt(), putLong() as requirement
-            edit.putBoolean(StorageConstants.READ_PHONE_STATUS, value)
-            // Commit the changes
-            commitWait(edit)
-        }
-
-
-    var readPhonePermission: Int
-        get() {
-            val pref = context.getSharedPreferences(
-                StorageConstants.TAG,
-                Context.MODE_PRIVATE
-            )
-            return pref.getInt(StorageConstants.READ_PHONE_PERMISSION, StorageConstants.PERMISSION_NOT_REQUESTED)
-        }
-        set(id) {
-            val pref = context.getSharedPreferences(
-                StorageConstants.TAG,
-                Context.MODE_PRIVATE
-            )
-            val edit = pref.edit()
-            // Store data. you may also use putFloat(), putInt(), putLong() as requirement
-            edit.putInt(StorageConstants.READ_PHONE_PERMISSION, id)
-            // Commit the changes
-            commitWait(edit)
-        }
-
-    var isAccessLocationEnabled: Boolean
-        get() {
-            val pref = context.getSharedPreferences(
-                StorageConstants.TAG,
-                Context.MODE_PRIVATE
-            )
-            return pref.getBoolean(StorageConstants.ACCESS_LOCATION_STATUS, false)
-        }
-        set(value) {
-            val pref = context.getSharedPreferences(
-                StorageConstants.TAG,
-                Context.MODE_PRIVATE
-            )
-            val edit = pref.edit()
-            // Store data. you may also use putFloat(), putInt(), putLong() as requirement
-            edit.putBoolean(StorageConstants.ACCESS_LOCATION_STATUS, value)
-            // Commit the changes
-            commitWait(edit)
-        }
-
-
-    var accessLocationPermission: Int
-        get() {
-            val pref = context.getSharedPreferences(
-                StorageConstants.TAG,
-                Context.MODE_PRIVATE
-            )
-            return pref.getInt(StorageConstants.ACCESS_LOCATION_PERMISSION, StorageConstants.PERMISSION_NOT_REQUESTED)
-        }
-        set(id) {
-            val pref = context.getSharedPreferences(
-                StorageConstants.TAG,
-                Context.MODE_PRIVATE
-            )
-            val edit = pref.edit()
-            // Store data. you may also use putFloat(), putInt(), putLong() as requirement
-            edit.putInt(StorageConstants.ACCESS_LOCATION_PERMISSION, id)
             // Commit the changes
             commitWait(edit)
         }

@@ -1,7 +1,5 @@
 package org.khpylon.mobnetmonitor
 
-import android.content.Context
-
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
@@ -36,6 +34,7 @@ fun AppMenu(
 
         for( option in options )
         {
+
         // Add in each menu item
             DropdownMenuItem(
                 onClick = {

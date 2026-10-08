@@ -24,24 +24,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.core.app.ActivityCompat
 
-
 @Composable
-fun NotificationPermission(context: Context) {
+fun NotificationPermission(
+    context: Context,
+    onPermissionChange: (Int) -> Unit = {}
+) {
     val storage = Storage(context)
     HandlePermission(
         context = context,
         permission = Manifest.permission.POST_NOTIFICATIONS,
-        onReadEnable = {
-            storage.isNotificationEnabled
-        },
-        onWriteEnable = { value ->
-            storage.isNotificationEnabled = value
-        },
         onReadPermission = {
             storage.notificationPermission
         },
         onWritePermission = { value ->
             storage.notificationPermission = value
+            onPermissionChange(value)
         },
         dialogText = stringResource(R.string.post_notifications_permission_text),
         dialogTitle = stringResource(R.string.post_notifications_permission_title),
@@ -50,37 +47,11 @@ fun NotificationPermission(context: Context) {
     )
 }
 
-//@Composable
-//fun accessLocationPermissions(context: Context) {
-//    val storage = Storage(context)
-//    HandlePermission(
-//        context = context,
-//        permission = Manifest.permission.ACCESS_COARSE_LOCATION,
-//        onReadEnable = {
-//            storage.isAccessLocationEnabled
-//        },
-//        onWriteEnable = { value ->
-//            storage.isAccessLocationEnabled = value
-//        },
-//        onReadPermission = {
-//            storage.accessLocationPermission
-//        },
-//        onWritePermission = { value ->
-//            storage.accessLocationPermission = value
-//        },
-//        dialogText = "This permission is needed to access the phone state, read location information... dunno why it's needed.",
-//        dialogTitle = "Read phone location",
-//        descText = "Access phone's location",
-//        tooltipText = "Read the phone's location"
-//    )
-//}
 
 @Composable
 fun HandlePermission(
     context: Context,
     permission: String,
-    onReadEnable: () -> Boolean,
-    onWriteEnable: (Boolean) -> Unit,
     onReadPermission: () -> Int,
     onWritePermission: (Int) -> Unit,
     dialogTitle: String,
@@ -90,11 +61,7 @@ fun HandlePermission(
 ) {
     val packageName = context.packageName
 
-        // Can the app use notifications
-    var notificationEnabled by remember {
-        mutableStateOf(onReadEnable())
-    }
-
+    // Can the app use notifications
     // Are notification permissions allowed?
     var notificationPermission by remember {
         mutableIntStateOf(onReadPermission())
@@ -110,7 +77,6 @@ fun HandlePermission(
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission())
         { isGranted ->
             if (isGranted) {
-                onWriteEnable(true)
                 onWritePermission(StorageConstants.PERMISSION_GRANTED)
             } else {
                 var activity = context
@@ -128,7 +94,6 @@ fun HandlePermission(
                     onWritePermission(StorageConstants.PERMISSION_DENIED)
                 }
             }
-            notificationEnabled = onReadEnable()
             notificationPermission = onReadPermission()
         }
 
@@ -137,7 +102,7 @@ fun HandlePermission(
         InfoDialog(
             onDismissRequest = { notificationPermissionPopup = false },
             dialogTitle = dialogTitle,
-            dialogText = buildAnnotatedString {  append(dialogText)},
+            dialogText = buildAnnotatedString { append(dialogText) },
             dismissText = stringResource(R.string.dismiss_button_text),
             confirmText = stringResource(R.string.try_again_button_text),
             onConfirmRequest = {
@@ -151,12 +116,11 @@ fun HandlePermission(
     val notificationSettingsLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult())
         {
-            if( context.checkSelfPermission(
+            if (context.checkSelfPermission(
                     permission
                 ) == PackageManager.PERMISSION_GRANTED
             ) {
                 onWritePermission(StorageConstants.PERMISSION_GRANTED)
-                notificationEnabled = onReadEnable()
             } else {
                 onWritePermission(StorageConstants.PERMISSION_DENIED)
             }
@@ -176,27 +140,16 @@ fun HandlePermission(
                     when (notificationPermission) {
                         StorageConstants.PERMISSION_NOT_REQUESTED -> stringResource(R.string.not_requested)
                         StorageConstants.PERMISSION_DENIED -> stringResource(R.string.denied)
-                        else -> context.getString(if (notificationEnabled) R.string.enabled_description else R.string.disabled_description)
+                        else -> stringResource(R.string.granted)
                     }
                 )
             }
         },
-        isChecked = notificationPermission == StorageConstants.PERMISSION_GRANTED && notificationEnabled,
-        onClick = { value ->
-            if (value) {
-                if (context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
-                    onWriteEnable(true)
-                    notificationEnabled = true
-                } else {
-                    notificationLauncher.launch(permission)
-                }
+        isChecked = notificationPermission == StorageConstants.PERMISSION_GRANTED,
+        onClick = {
+            if (notificationPermission == StorageConstants.PERMISSION_NOT_REQUESTED) {
+                notificationLauncher.launch(permission)
             } else {
-                onWriteEnable(false)
-                notificationEnabled = false
-            }
-        },
-        onLongClick = {
-            if (notificationPermission == StorageConstants.PERMISSION_DENIED) {
                 val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                     data = Uri.fromParts("package", packageName, null)
                 }

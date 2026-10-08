@@ -14,14 +14,21 @@
         https://github.com/khpylon/Mobile-Network-Monitor</string>
 
     <string name="using_the_app_title">Using The App</string>
-    <string name="using_the_app_instructions">First, enable permissions for \"Network detection otifications\".
-        Then, optionally, choose a new ringtone to play when the app detects a change to the network status.
-        That\'s it!
+    <string name="using_the_app_instructions">First, enable permissions for \"Network detection notifications\"
+        if you want to be notified of your network\'s status. (Without notifications, a ringtone is played
+        when the app detects a change to the network status.)
+        Second, optionally, choose a new ringtone to play.\n\n
+        If you enable notifications, you have two additional choices.  Third, decide whether
+        you want only a notification when the network status changes or additionally a ringtone to play
+        (or, if you would prefer only the ringtone).  And finally, choose whether you want to have your selected
+        ringtone used for the notification sound.
     </string>
     <string name="more_info_title">More info</string>
     <string name="more_info_description">Visit the app\'s site on GitHub:
         https://github.com/khpylon/Mobile-Network-Monitor</string>
 
+    <string name="recent_changes">"**Recent changes**\n\n"</string>
+    <string name="view_prior_release_notes_button">View prior release notes</string>
 
     <string name="tooltip_help">Press and hold a description for more information.</string>
     <string name="post_notifications_permission_title">Post Notifications Permission</string>
@@ -35,9 +42,8 @@
     <string name="show_notifications_on_network_detected">Network detection notifications</string>
 
     <string name="not_requested">Not requested</string>
-    <string name="denied">Denied (long press on toggle to change)</string>
-    <string name ="enabled_description">Enabled</string>
-    <string name ="disabled_description">Disabled</string>
+    <string name="denied">Denied</string>
+    <string name="granted">Granted</string>
     <string name="dismiss_button_text">Dismiss</string>
     <string name="try_again_button_text">Try again</string>
 
