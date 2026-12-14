@@ -46,5 +46,11 @@
     <string name="granted">Granted</string>
     <string name="dismiss_button_text">Dismiss</string>
     <string name="try_again_button_text">Try again</string>
+    <string name="connected_to_network_message">Connected to network</string>
+    <string name="not_connected_to_network_message">Not connected to network</string>
+    <string name="emergency_calls_only_message">Emergency calls only</string>
+    <string name="radio_off_airplane_mode_message">Radio off (Airplane mode)</string>
+    <string name="unknown_state_message">Unknown State</string>
+    <string name="network_restored_message">Connection to network restored</string>
 
 </resources>

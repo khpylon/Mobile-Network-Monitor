@@ -171,13 +171,6 @@ class TelephonyService : Service() {
 
                         val notificationManager =
                             getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-//                        val channel =
-//                            notificationManager.getNotificationChannel(ggetNotificationChannelId())
-//                        val isChannelDisabled = if (channel != null) {
-//                            channel.importance == NotificationManager.IMPORTANCE_NONE
-//                        } else {
-//                            false // Channel doesn't exist yet
-//                        }
 
                         if (storage.alertMode == StorageConstants.MODE_SOUND) {
                             playRingtone()
@@ -187,7 +180,12 @@ class TelephonyService : Service() {
                             ) {
                                 notificationManager.notify(
                                     NOTIFICATION_ID2,
-                                    buildNotification2()
+                                    NotificationCompat.Builder(applicationContext, getNotificationChannelId())
+                                        .setContentText(getString(R.string.network_restored_message))
+                                        .setSmallIcon(R.drawable.cell_4_bar_alert)
+                                        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                                        .build()
+
                                 )
                             }
 
@@ -199,11 +197,11 @@ class TelephonyService : Service() {
                 }
 
                 val statusText = when (serviceState.state) {
-                    ServiceState.STATE_IN_SERVICE -> "Connected to network"
-                    ServiceState.STATE_OUT_OF_SERVICE -> "Not connected to network"
-                    ServiceState.STATE_EMERGENCY_ONLY -> "Emergency calls only"
-                    ServiceState.STATE_POWER_OFF -> "Radio off (Airplane mode)"
-                    else -> "Unknown State"
+                    ServiceState.STATE_IN_SERVICE -> getString(R.string.connected_to_network_message)
+                    ServiceState.STATE_OUT_OF_SERVICE -> getString(R.string.not_connected_to_network_message)
+                    ServiceState.STATE_EMERGENCY_ONLY -> getString(R.string.emergency_calls_only_message)
+                    ServiceState.STATE_POWER_OFF -> getString(R.string.radio_off_airplane_mode_message)
+                    else -> getString(R.string.unknown_state_message)
                 }
 
                 // Send notification
@@ -230,16 +228,7 @@ class TelephonyService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentText(contentText)
             .setSmallIcon(R.drawable.cell_4_bar_alert)
-            .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
-    }
-
-    private fun buildNotification2(): Notification {
-        return NotificationCompat.Builder(this, ggetNotificationChannelId())
-            .setContentText("Connection to network restored")
-            .setSmallIcon(R.drawable.cell_4_bar_alert)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
     }
 
@@ -257,7 +246,7 @@ class TelephonyService : Service() {
 
         val silentUri = "file:///assets/silence.mp3".toUri()
 
-        val currentChannelId = ggetNotificationChannelId()
+        val currentChannelId = getNotificationChannelId()
         val currentChannel = manager.getNotificationChannel(currentChannelId)
 
         // Check conditions under which we need to rebuild the channel
@@ -272,7 +261,7 @@ class TelephonyService : Service() {
                 .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
-            val newChannelId = ggetNewNotificationChannelId()
+            val newChannelId = getNewNotificationChannelId()
             val newChannel = NotificationChannel(
                 newChannelId,
                 "Other Mobile Network Monitor Channel",
@@ -295,44 +284,21 @@ class TelephonyService : Service() {
 
     // https://stackoverflow.com/questions/55717770/cant-update-sound-programmatically-for-notification-channel-on-android-oreo
 
-    private fun ggetNotificationChannelId(): String {
+    // Extract actual notification channel name using base string
+    private fun getNotificationChannelId(): String {
         val manager = getSystemService(NotificationManager::class.java)
         for (channel in manager.notificationChannels) {
             if (channel.id.startsWith(CHANNEL_ID2)) {
                 return channel.id
             }
         }
-        return ggetNewNotificationChannelId()
+        return getNewNotificationChannelId()
     }
 
-    private fun ggetNewNotificationChannelId(): String {
+    // Create new notification channel name using base string
+    private fun getNewNotificationChannelId(): String {
         return CHANNEL_ID2 + UUID.randomUUID().toString().substring(0, 10)
     }
-
-
-//    private fun getNotificationChannelIdIndex() : Int {
-//        val manager = getSystemService(NotificationManager::class.java)
-//        for (channel in manager.notificationChannels) {
-//            if (channel.id.startsWith(CHANNEL_ID2)) {
-//                if (channel.id == CHANNEL_ID2) {
-//                   return 0
-//                }
-//                val number = channel.id.substring(CHANNEL_ID2.length)
-//                return number.toInt()
-//            }
-//        }
-//        return 0
-//    }
-//
-//    private fun getNotificationChannelId() : String
-//    {
-//        return "%s%03d".format(CHANNEL_ID2,getNotificationChannelIdIndex())
-//    }
-//
-//    private fun getNotificationChannelNextId() : String
-//    {
-//        return "%s%03d".format(CHANNEL_ID2,getNotificationChannelIdIndex()+1)
-//    }
 
 }
 
