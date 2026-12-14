@@ -13,8 +13,8 @@ android {
         applicationId = "org.khpylon.mobnetmonitor"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2026.12.14-12"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -30,10 +30,6 @@ android {
                 debugSymbolLevel = "FULL"
             }
             isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
             isDebuggable = false
             signingConfig = signingConfigs.getByName("debug")
         }
