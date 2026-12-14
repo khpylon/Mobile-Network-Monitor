@@ -22,8 +22,20 @@ android {
     buildTypes {
         release {
             optimization {
-                enable = false
+                enable = true
             }
+            ndk {
+                // Use "SYMBOL_TABLE" for function names (smaller file size)
+                // Use "FULL" for function names, file names, and line numbers
+                debugSymbolLevel = "FULL"
+            }
+            isMinifyEnabled = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            isDebuggable = false
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {
